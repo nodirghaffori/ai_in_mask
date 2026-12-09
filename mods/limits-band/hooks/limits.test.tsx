@@ -1,4 +1,8 @@
 import { expect, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
+
+type $T = Parameters<TestBody>[0]
+type OnT = Parameters<TestBody>[1]
 
 const BAND = {
   plugin: 'limits-band',
@@ -14,9 +18,11 @@ const BAND = {
   },
 } as const
 
-test('the band shows both windows, on every surface', async ($, on) => {
-  const base = Date.parse('2026-12-09T10:00:00Z')
-  on('clock.now', () => ({ value: base }))
+const SURFACES = ['terminal', 'desktop', 'vscode', 'mobile'] as const
+
+// 5-часовое окно сбрасывается 2026-12-09 12:14 UTC, недельное — 2026-12-12 08:00 UTC.
+const seed = async ($: $T, on: OnT) => {
+  on('clock.now', () => ({ value: Date.parse('2026-12-09T10:00:00Z') }))
   on('clock.every', () => ({ value: undefined }))
   on('session.usage', () => ({
     value: {
@@ -28,15 +34,41 @@ test('the band shows both windows, on every surface', async ($, on) => {
       ],
     },
   }))
-  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+}
 
-  for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
-    const ui = await $.ui.mount({ ...BAND, surface })
-    expect((await ui.find({ type: 'Text', text: /осталось 65%/ }))?.text).toBe('осталось 65%')
-    expect((await ui.find({ type: 'Text', text: /осталось 8%/ }))?.text).toBe('осталось 8%')
-    expect((await ui.find({ type: 'Text', text: /2ч 14м/ }))?.text).toContain('(17:14)')
-    expect((await ui.find({ type: 'Text', text: /2д 22ч/ }))?.text).toContain('сб 12.12 13:00')
-    await ui.unmount()
+const texts = async ($: $T, surface: (typeof SURFACES)[number]) => {
+  const ui = await $.ui.mount({ ...BAND, surface })
+  const five = (await ui.find({ type: 'Text', text: /2ч 14м/ }))?.text
+  const week = (await ui.find({ type: 'Text', text: /2д 22ч/ }))?.text
+  const left5 = (await ui.find({ type: 'Text', text: /осталось 65%/ }))?.text
+  const left7 = (await ui.find({ type: 'Text', text: /осталось 8%/ }))?.text
+  await ui.unmount()
+  return { five, week, left5, left7 }
+}
+
+test('by default the reset times are in Dushanbe time, on every surface', async ($, on) => {
+  await seed($, on)
+  for (const surface of SURFACES) {
+    const t = await texts($, surface)
+    expect(t.left5).toBe('осталось 65%')
+    expect(t.left7).toBe('осталось 8%')
+    expect(t.five).toContain('(17:14)')
+    expect(t.week).toContain('(сб 12.12 13:00)')
   }
+})
+
+test('a chosen time zone is used', { options: { timeZone: 'Europe/Berlin' } }, async ($, on) => {
+  await seed($, on)
+  const t = await texts($, 'desktop')
+  expect(t.five).toContain('(13:14)')
+  expect(t.week).toContain('(сб 12.12 09:00)')
+})
+
+test('an unknown time zone falls back to UTC', { options: { timeZone: 'Mars/Olympus' } }, async ($, on) => {
+  await seed($, on)
+  const t = await texts($, 'terminal')
+  expect(t.five).toContain('(12:14 UTC)')
+  expect(t.week).toContain('(сб 12.12 08:00 UTC)')
 })

@@ -25,18 +25,50 @@ const untilReset = (resetsAt: string | undefined, at: number) => {
   return `${m}м`
 }
 
-// Время сброса по Душанбе (Asia/Dushanbe, UTC+5, без летнего времени).
-const TZ_OFFSET_MS = 5 * 60 * 60 * 1000
+const DEFAULT_TZ = 'Asia/Dushanbe'
+const DAYS: Record<string, string> = {
+  Sun: 'вс', Mon: 'пн', Tue: 'вт', Wed: 'ср', Thu: 'чт', Fri: 'пт', Sat: 'сб',
+}
 
-const resetClock = (resetsAt: string | undefined, kind: string) => {
+type Clock = (ms: number, withDate: boolean) => string
+
+// Часы в выбранном поясе IANA (летнее время учитывается).
+// Неизвестное имя пояса или среда без Intl — время по UTC с пометкой «UTC».
+const makeClock = (timeZone: string): Clock => {
+  try {
+    const fmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      weekday: 'short',
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+    fmt.format(0)
+    return (ms, withDate) => {
+      const p: Record<string, string> = {}
+      for (const part of fmt.formatToParts(ms)) p[part.type] = part.value
+      const hm = `${p.hour}:${p.minute}`
+      return withDate ? `${DAYS[p.weekday ?? ""] ?? p.weekday} ${p.day}.${p.month} ${hm}` : hm
+    }
+  } catch {
+    return (ms, withDate) => {
+      const t = new Date(ms)
+      const hm = `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())} UTC`
+      const days = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб']
+      return withDate
+        ? `${days[t.getUTCDay()]} ${pad(t.getUTCDate())}.${pad(t.getUTCMonth() + 1)} ${hm}`
+        : hm
+    }
+  }
+}
+
+const resetClock = (clock: Clock, resetsAt: string | undefined, kind: string) => {
   if (!resetsAt) return ''
   const ms = Date.parse(resetsAt)
   if (!Number.isFinite(ms)) return ''
-  const t = new Date(ms + TZ_OFFSET_MS)
-  const hm = `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`
-  if (kind === 'five_hour') return hm
-  const days = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб']
-  return `${days[t.getUTCDay()]} ${pad(t.getUTCDate())}.${pad(t.getUTCMonth() + 1)} ${hm}`
+  return clock(ms, kind !== 'five_hour')
 }
 
 const bar = (left: number, width = 10) => {
@@ -49,7 +81,10 @@ const colorFor = (left: number) => (left <= 10 ? 'red' : left <= 30 ? 'yellow' :
 const pick = (all: readonly Limit[]): Limit[] =>
   all.map(({ kind, percentUsed, resetsAt }) => ({ kind, percentUsed, resetsAt }))
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  const tz = typeof options.timeZone === 'string' && options.timeZone.trim() ? options.timeZone.trim() : DEFAULT_TZ
+  const clock = makeClock(tz)
+
   on('session.start', async ($, e, next) => {
     const usage = await $.session.usage()
     await update($, limits, () => pick(usage.rateLimits))
@@ -93,7 +128,7 @@ export const register: Register = on => {
               <Text color={colorFor(left)}>осталось {left}%</Text>
               <Text dimColor>
                 · сброс через {untilReset(l.resetsAt, at)}
-                {l.resetsAt ? ` (${resetClock(l.resetsAt, l.kind)})` : ''}
+                {l.resetsAt ? ` (${resetClock(clock, l.resetsAt, l.kind)})` : ''}
               </Text>
             </Box>
           )
