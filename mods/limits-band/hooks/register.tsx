@@ -25,12 +25,15 @@ const untilReset = (resetsAt: string | undefined, at: number) => {
   return `${m}м`
 }
 
-// Время сброса по UTC, однозначно в любом часовом поясе контейнера.
+// Время сброса по Душанбе (Asia/Dushanbe, UTC+5, без летнего времени).
+const TZ_OFFSET_MS = 5 * 60 * 60 * 1000
+
 const resetClock = (resetsAt: string | undefined, kind: string) => {
   if (!resetsAt) return ''
-  const t = new Date(resetsAt)
-  if (Number.isNaN(t.getTime())) return ''
-  const hm = `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())} UTC`
+  const ms = Date.parse(resetsAt)
+  if (!Number.isFinite(ms)) return ''
+  const t = new Date(ms + TZ_OFFSET_MS)
+  const hm = `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`
   if (kind === 'five_hour') return hm
   const days = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб']
   return `${days[t.getUTCDay()]} ${pad(t.getUTCDate())}.${pad(t.getUTCMonth() + 1)} ${hm}`
