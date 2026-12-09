@@ -22,7 +22,23 @@
 
 ## Установка
 
-Скопируйте папку `limits-band` в папку плагинов Claude Code или запустите Claude Code с ней:
+В терминальной сессии Claude Code (версия 2.1.275 или новее) наберите в поле ввода:
+
+```
+/plugin install limits-band --marketplace nodirghaffori/ai_in_mask
+```
+
+Из обычного терминала:
+
+```
+claude plugin install limits-band --marketplace nodirghaffori/ai_in_mask
+```
+
+Claude Code спросит, добавить ли каталог плагинов `github:nodirghaffori/ai_in_mask`: ответьте `y`, затем выберите область установки (по умолчанию для пользователя). Полоса заработает сразу, без перезапуска.
+
+В приложении Claude для компьютера, где `/plugin` не работает: нажмите + рядом с полем ввода, затем Plugins, Add marketplace с `nodirghaffori/ai_in_mask`, затем Add plugin.
+
+Для разработки мод можно запустить прямо из папки:
 
 ```
 claude --plugin-dir ./mods/limits-band
