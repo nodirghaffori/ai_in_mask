@@ -1,10 +1,11 @@
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
 import type { Limit } from '../types'
 
 const limits = atom({ plugin: 'limits-band', key: 'limits' } as const, [] as Limit[])
 const now = atom({ plugin: 'limits-band', key: 'now' } as const, 0)
+const warned = atom({ plugin: 'limits-band', key: 'warned' } as const, [] as string[])
 
 const LABELS: Record<string, string> = { five_hour: '5 ч', seven_day: 'Неделя' }
 
@@ -78,18 +79,51 @@ const bar = (left: number, width = 10) => {
 
 const colorFor = (left: number) => (left <= 10 ? 'red' : left <= 30 ? 'yellow' : 'green')
 
+const leftOf = (l: Limit) => Math.max(0, Math.min(100, Math.round(100 - l.percentUsed)))
+
 const pick = (all: readonly Limit[]): Limit[] =>
   all.map(({ kind, percentUsed, resetsAt }) => ({ kind, percentUsed, resetsAt }))
+
+// Одно уведомление на окно, пока оно не сбросится (новый resetsAt — новое окно).
+async function warnIfLow(
+  $: EngineInterface,
+  all: readonly Limit[],
+  at: number,
+  warnAt: number,
+  clock: Clock,
+) {
+  if (warnAt <= 0) return
+  const done = await read($, warned)
+  const fresh: string[] = []
+  for (const l of all) {
+    if (!(l.kind in LABELS)) continue
+    const id = `${l.kind}@${l.resetsAt ?? ''}`
+    const left = leftOf(l)
+    if (left > warnAt || done.includes(id)) continue
+    fresh.push(id)
+    const when = l.resetsAt
+      ? `, сброс через ${untilReset(l.resetsAt, at)} (${resetClock(clock, l.resetsAt, l.kind)})`
+      : ''
+    $.ui.toast(`Лимит «${LABELS[l.kind]}»: осталось ${left}%${when}`, { timeoutMs: 10_000 })
+  }
+  if (fresh.length > 0) {
+    const live = new Set(all.map(l => `${l.kind}@${l.resetsAt ?? ''}`))
+    await update($, warned, prev => [...prev.filter(id => live.has(id)), ...fresh])
+  }
+}
 
 export const register: Register = (on, options) => {
   const tz = typeof options.timeZone === 'string' && options.timeZone.trim() ? options.timeZone.trim() : DEFAULT_TZ
   const clock = makeClock(tz)
+  const warnAt =
+    typeof options.warnAt === 'number' && Number.isFinite(options.warnAt) ? options.warnAt : 10
 
   on('session.start', async ($, e, next) => {
     const usage = await $.session.usage()
-    await update($, limits, () => pick(usage.rateLimits))
     const t0 = await $.clock.now()
+    await update($, limits, () => pick(usage.rateLimits))
     await update($, now, () => t0)
+    await warnIfLow($, usage.rateLimits, t0, warnAt, clock)
     // Раз в минуту обновляем «через сколько сброс».
     $.clock.every(60_000, async () => {
       const t = await $.clock.now()
@@ -103,6 +137,7 @@ export const register: Register = (on, options) => {
       const t = await $.clock.now()
       await update($, limits, () => pick(e.rateLimits))
       await update($, now, () => t)
+      await warnIfLow($, e.rateLimits, t, warnAt, clock)
     }
     return next(e)
   })
@@ -120,7 +155,7 @@ export const register: Register = (on, options) => {
     return (
       <Box flexDirection="row" gap={3}>
         {shown.map(l => {
-          const left = Math.max(0, Math.min(100, Math.round(100 - l.percentUsed)))
+          const left = leftOf(l)
           return (
             <Box key={l.kind} flexDirection="row" gap={1}>
               <Text bold>{LABELS[l.kind]}:</Text>
