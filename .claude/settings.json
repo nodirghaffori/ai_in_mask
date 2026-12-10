@@ -1,0 +1,10 @@
+{
+  "extraKnownMarketplaces": {
+    "ai-in-mask": {
+      "source": { "source": "github", "repo": "nodirghaffori/ai_in_mask" }
+    }
+  },
+  "enabledPlugins": {
+    "limits-band@ai-in-mask": true
+  }
+}
