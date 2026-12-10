@@ -1,32 +1,32 @@
 import { makeColors } from './make-colors.js'
 
-// Красная тема: тёплые красноватые фоны и малиновые акценты.
-// Днём — светлая бумага с розоватым оттенком, вечером — тёмное вино.
+// Ярко-красная тема: насыщенные красные фоны и чисто-красные акценты.
+// Днём — ярко-розово-красная, вечером — густой тёмно-красный.
 export const red = makeColors({
-  label: 'Красная',
-  roles: { accent: '#c1121f', danger: '#e8590c', success: '#2f9e44', warning: '#e0a800', pro: '#9c36b5' },
+  label: 'Ярко-красная',
+  roles: { accent: '#ff0000', danger: '#ff1f1f', success: '#2f9e44', warning: '#ffb000', pro: '#c2189b' },
   light: {
     gray: {
       anchors: {
-        'surface-0': '#f6e9e8',
-        'surface-1': '#faf0ef',
-        'surface-2': '#fdf7f6',
-        'text-primary': '#2b1214',
-        'text-secondary': '#5a3236',
-        'text-muted': '#74494d',
+        'surface-0': '#ffb8b8',
+        'surface-1': '#ffc9c9',
+        'surface-2': '#ffdada',
+        'text-primary': '#2a0004',
+        'text-secondary': '#4d0a10',
+        'text-muted': '#6b1219',
       },
     },
   },
   dark: {
     gray: {
       anchors: {
-        'surface-0': '#1c0f11',
-        'surface-1': '#261417',
-        'surface-2': '#2f191c',
-        'surface-3': '#381e22',
-        'text-primary': '#f7e6e7',
-        'text-secondary': '#d9bfc1',
-        'text-muted': '#b7999c',
+        'surface-0': '#4a0006',
+        'surface-1': '#5c0009',
+        'surface-2': '#6b000b',
+        'surface-3': '#73000d',
+        'text-primary': '#fff0f0',
+        'text-secondary': '#ffd0d2',
+        'text-muted': '#ffb3b7',
       },
     },
   },
