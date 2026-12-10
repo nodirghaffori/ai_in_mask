@@ -18,6 +18,13 @@ const BAND = {
   },
 } as const
 
+const RUN = {
+  command: 'limits',
+  args: '',
+  origin: { kind: 'composer' },
+  presentation: { isFullscreen: false, columns: 120 },
+} as const
+
 const SURFACES = ['terminal', 'desktop', 'vscode', 'mobile'] as const
 
 // 5-часовое окно сбрасывается 2026-12-09 12:14 UTC, недельное — 2026-12-12 08:00 UTC.
@@ -48,6 +55,7 @@ const seed = async (
       rateLimits,
     },
   }))
+  on('command.register', () => ({ value: { command: 'limits' } }))
   on('session.start', (_$, e) => ({ cwd: e.cwd }))
   on('session.measure', (_$, e) => ({ changed: e.changed }))
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
@@ -140,4 +148,18 @@ test('a threshold of 0 turns the warning off', { options: { warnAt: 0 } }, async
   const toasts: string[] = []
   await seed($, on, DECEMBER, '2026-12-09T10:00:00Z', toasts)
   expect(toasts).toEqual([])
+})
+
+test('/limits answers with both windows', async ($, on) => {
+  await seed($, on)
+  const ran = await $.command.run(RUN)
+  expect(ran.text).toBe(
+    '5 ч: осталось 65%, сброс через 2ч 14м (17:14)\nНеделя: осталось 8%, сброс через 2д 22ч (сб 12.12 13:00)',
+  )
+})
+
+test('/limits says when there is nothing to show yet', async ($, on) => {
+  await seed($, on, [])
+  const ran = await $.command.run(RUN)
+  expect(ran.text).toContain('Данных о лимитах пока нет')
 })

@@ -119,6 +119,10 @@ export const register: Register = (on, options) => {
     typeof options.warnAt === 'number' && Number.isFinite(options.warnAt) ? options.warnAt : 10
 
   on('session.start', async ($, e, next) => {
+    await $.command.register({
+      name: 'limits',
+      description: 'Показать остаток лимита на 5 часов и на неделю и время сброса',
+    })
     const usage = await $.session.usage()
     const t0 = await $.clock.now()
     await update($, limits, () => pick(usage.rateLimits))
@@ -140,6 +144,26 @@ export const register: Register = (on, options) => {
       await warnIfLow($, e.rateLimits, t, warnAt, clock)
     }
     return next(e)
+  })
+
+  on('command.run', { command: 'limits' }, async $ => {
+    const usage = await $.session.usage()
+    const at = await $.clock.now()
+    const shown = pick(usage.rateLimits).filter(l => l.kind in LABELS)
+    await update($, limits, () => pick(usage.rateLimits))
+    await update($, now, () => at)
+    if (shown.length === 0) {
+      return {
+        text: 'Данных о лимитах пока нет: они появляются после первого ответа модели в сессии и только при подписке Claude.',
+      }
+    }
+    const lines = shown.map(l => {
+      const when = l.resetsAt
+        ? `, сброс через ${untilReset(l.resetsAt, at)} (${resetClock(clock, l.resetsAt, l.kind)})`
+        : ''
+      return `${LABELS[l.kind]}: осталось ${leftOf(l)}%${when}`
+    })
+    return { text: lines.join('\n') }
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {

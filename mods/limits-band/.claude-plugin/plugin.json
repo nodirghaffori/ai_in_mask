@@ -1,6 +1,6 @@
 {
   "name": "limits-band",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Полоса над полем ввода: остаток лимита на 5 часов и на неделю и время сброса",
   "license": "MIT",
   "types": "./types/index.d.ts",
