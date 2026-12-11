@@ -14,6 +14,11 @@
       "name": "red-theme",
       "source": "./mods/red-theme",
       "description": "Ярко-красная тема: красные фоны, ярко-красные акценты"
+    },
+    {
+      "name": "cad-buttons",
+      "source": "./mods/cad-buttons",
+      "description": "Кнопки «AutoCAD» и «SketchUp» над полем ввода и команды /autocad и /sketchup"
     }
   ]
 }

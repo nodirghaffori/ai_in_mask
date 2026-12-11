@@ -9,6 +9,7 @@
   },
   "enabledPlugins": {
     "limits-band@ai-in-mask": true,
-    "red-theme@ai-in-mask": true
+    "red-theme@ai-in-mask": true,
+    "cad-buttons@ai-in-mask": true
   }
 }
