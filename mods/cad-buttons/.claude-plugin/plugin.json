@@ -1,0 +1,20 @@
+{
+  "name": "cad-buttons",
+  "version": "0.1.0",
+  "description": "Кнопки «AutoCAD» и «SketchUp» над полем ввода и команды /autocad и /sketchup",
+  "license": "MIT",
+  "userConfig": {
+    "autocadPrompt": {
+      "type": "string",
+      "title": "Что делает кнопка AutoCAD",
+      "description": "Текст задания, которое кнопка отправляет Claude.",
+      "default": "Работаем в AutoCAD. Проверь подключение к AutoCAD (MCP). Если AutoCAD закрыт — запусти его. Покажи, какие чертежи открыты, и спроси, что сделать. Для чертежей следуй нормам из скилла autocad-normy-rt."
+    },
+    "sketchupPrompt": {
+      "type": "string",
+      "title": "Что делает кнопка SketchUp",
+      "description": "Текст задания, которое кнопка отправляет Claude.",
+      "default": "Работаем в SketchUp. Проверь, запущен ли SketchUp; если нет — открой его. Если подключения Claude к SketchUp ещё нет — скажи об этом и предложи по шагам, как его настроить. Затем спроси, что сделать."
+    }
+  }
+}
